@@ -10,4 +10,4 @@ Keep each doc file under about 100 lines and open only the file a task needs.
 | Safety and privacy | [plan/02-safety.md](plan/02-safety.md) |
 | Phases | [plan/03-phases.md](plan/03-phases.md) |
 
-Tracker files come before any build.
+To do tasks, start with [AGENT.md](AGENT.md) and [tracker/STATUS.md](tracker/STATUS.md).

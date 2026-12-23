@@ -1,5 +1,7 @@
 # Phases
 
+Task status is in [tracker/STATUS.md](../tracker/STATUS.md).
+
 | Phase | Build | Done when |
 |---|---|---|
 | C0 | Skeleton, CI, local test chat, fake patient API | Runs without the EMR |
