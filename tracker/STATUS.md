@@ -2,7 +2,7 @@
 
 **Current phase:** C3  
 **Next task:** C3.1  
-**Blocked:** none
+**Blocked:** C3.1 (owner to accept a channel, see plan/04-channel.md)
 
 | Phase | Title | Done |
 |---|---|---|
