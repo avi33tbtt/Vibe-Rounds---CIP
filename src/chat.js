@@ -3,6 +3,7 @@ const crypto = require('node:crypto');
 const { createEmr } = require('./emr');
 const { createLinks } = require('./links');
 const { createConsentLog, TEXT: CONSENT } = require('./consent');
+const { createAudit } = require('./audit');
 
 const HELP = 'This is a local test chat. It cannot save anything yet. It gives no medical advice.';
 const HOW_TO_LINK = `${HELP} To link, send: link CODE (the code comes from your clinic).`;
@@ -33,7 +34,7 @@ async function taskList(emr, links, sender) {
   return tasks.length ? `Your tasks: ${tasks.map((t) => t.field.label).join(', ')}.` : 'You have no tasks now.';
 }
 
-function createChat({ emr = createEmr(), links = createLinks(), record = createConsentLog() } = {}) {
+function createChat({ emr = createEmr(), links = createLinks(), record = createConsentLog(), audit = createAudit() } = {}) {
   const waiting = new Map(); // sender -> code, until the patient agrees or cancels
 
   async function agree(sender) {
@@ -44,8 +45,10 @@ function createChat({ emr = createEmr(), links = createLinks(), record = createC
     try {
       links.set(sender, await join(emr, code));
     } catch (err) {
+      await audit(sender, 'link.failed');
       return err.emrStatus === 401 ? BAD_CODE : NO_EMR;
     }
+    await audit(sender, 'link.ok');
     return 'This chat is now linked. Send TASKS to see your tasks, or UNLINK to stop.';
   }
 
@@ -58,11 +61,13 @@ function createChat({ emr = createEmr(), links = createLinks(), record = createC
       if (!links.get(sender)) return HOW_TO_LINK;
       links.delete(sender);
       await record(sender, 'unlinked');
+      await audit(sender, 'unlink');
       return 'Unlinked. This chat can no longer read your record.';
     }
     if (links.get(sender)) {
       if (code) return 'This chat is already linked.';
       if (word !== 'tasks') return HELP;
+      await audit(sender, 'tasks.read');
       return taskList(emr, links, sender).catch(() => NO_EMR);
     }
     if (code) {

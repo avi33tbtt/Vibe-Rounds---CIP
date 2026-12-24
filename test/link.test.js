@@ -7,7 +7,7 @@ const { serve, fakeEmr } = require('./helpers');
 
 test('a code links one chat once; a used or wrong code links nothing', async (t) => {
   const links = createLinks();
-  const chat = createChat({ emr: createEmr({ baseUrl: await serve(t, fakeEmr()) }), links, record: async () => {} });
+  const chat = createChat({ emr: createEmr({ baseUrl: await serve(t, fakeEmr()) }), links, record: async () => {}, audit: async () => {} });
   const link = async (sender, code) => {
     await chat(sender, `link ${code}`);
     return chat(sender, 'yes');
@@ -23,7 +23,7 @@ test('a code links one chat once; a used or wrong code links nothing', async (t)
 
 test('an unreachable EMR links nothing', async () => {
   const links = createLinks();
-  const chat = createChat({ emr: createEmr({ baseUrl: 'http://127.0.0.1:1' }), links, record: async () => {} });
+  const chat = createChat({ emr: createEmr({ baseUrl: 'http://127.0.0.1:1' }), links, record: async () => {}, audit: async () => {} });
   await chat('a', 'link demo-1');
   assert.match(await chat('a', 'yes'), /did not answer/);
   assert.equal(links.get('a'), undefined);

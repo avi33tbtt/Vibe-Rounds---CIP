@@ -12,7 +12,7 @@ test('nothing is linked without consent, and nothing is returned after unlink', 
   const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'cip-'));
   t.after(() => fs.rmSync(dir, { recursive: true }));
   const file = path.join(dir, 'consent.jsonl');
-  const chat = createChat({ emr: createEmr({ baseUrl: await serve(t, fakeEmr()) }), record: createConsentLog({ file }) });
+  const chat = createChat({ emr: createEmr({ baseUrl: await serve(t, fakeEmr()) }), record: createConsentLog({ file }), audit: async () => {} });
 
   assert.match(await chat('a', 'link demo-1'), /YES to agree/);
   assert.match(await chat('a', 'tasks'), /YES to agree/);
@@ -40,7 +40,7 @@ test('an expired token is replaced by signing in again', async () => {
       return [];
     }
   };
-  const chat = createChat({ emr, record: async () => {} });
+  const chat = createChat({ emr, record: async () => {}, audit: async () => {} });
   await chat('a', 'link demo-1');
   await chat('a', 'yes');
   assert.match(await chat('a', 'tasks'), /no tasks/);
