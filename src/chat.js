@@ -7,6 +7,7 @@ const { createAudit } = require('./audit');
 const { withToken } = require('./session');
 const { dueTask } = require('./schedule');
 const { question } = require('./ask');
+const { parseValue } = require('./parse');
 
 const HELP = 'This is a local test chat. It cannot save anything yet. It gives no medical advice.';
 const HOW_TO_LINK = `${HELP} To link, send: link CODE (the code comes from your clinic).`;
@@ -31,17 +32,28 @@ async function taskList(emr, links, sender) {
 }
 
 // asks for the first task that is due, one at a time
-async function nextQuestion(emr, links, sender, now) {
+async function nextQuestion(emr, links, sender, now, asked) {
   const link = links.get(sender);
   const tasks = await withToken(emr, link, emr.tasks);
   const history = await withToken(emr, link, emr.history);
   if (links.get(sender) !== link) return HOW_TO_LINK;
   const task = dueTask(tasks, history, now);
-  return task ? question(task) : 'Nothing is due now.';
+  if (!task) return 'Nothing is due now.';
+  asked.set(sender, task);
+  return question(task);
 }
 
 function createChat({ emr = createEmr(), links = createLinks(), record = createConsentLog(), audit = createAudit(), now = () => new Date() } = {}) {
   const waiting = new Map(); // sender -> code, until the patient agrees or cancels
+  const asked = new Map(); // sender -> the task whose value is expected
+
+  function answer(sender, text) {
+    const task = asked.get(sender);
+    const read = parseValue(task.field, text);
+    if (!read) return `I could not read that. ${question(task)}`;
+    asked.delete(sender);
+    return `I read ${task.field.label}: ${read.shown}. Saving is not built yet.`;
+  }
 
   async function agree(sender) {
     const code = waiting.get(sender);
@@ -66,15 +78,17 @@ function createChat({ emr = createEmr(), links = createLinks(), record = createC
       waiting.delete(sender);
       if (!links.get(sender)) return HOW_TO_LINK;
       links.delete(sender);
+      asked.delete(sender);
       await record(sender, 'unlinked');
       await audit(sender, 'unlink');
       return 'Unlinked. This chat can no longer read your record.';
     }
     if (links.get(sender)) {
       if (code) return 'This chat is already linked.';
-      if (word !== 'tasks' && word !== 'next') return HELP;
+      if (word !== 'tasks' && word !== 'next') return asked.has(sender) ? answer(sender, text) : HELP;
+      asked.delete(sender);
       await audit(sender, 'tasks.read');
-      const reply = word === 'next' ? nextQuestion(emr, links, sender, now()) : taskList(emr, links, sender);
+      const reply = word === 'next' ? nextQuestion(emr, links, sender, now(), asked) : taskList(emr, links, sender);
       return reply.catch(() => NO_EMR);
     }
     if (code) {

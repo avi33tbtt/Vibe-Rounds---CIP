@@ -56,3 +56,12 @@ test('NEXT asks for one field with its unit', async (t) => {
   app.locals.tasks = [];
   assert.equal(await chat('a', 'next'), 'Nothing is due now.');
 });
+
+test('an unclear reply asks again', async (t) => {
+  const app = fakeEmr();
+  app.locals.history = [];
+  const chat = createChat({ emr: createEmr({ baseUrl: await serve(t, app) }), record: async () => {}, audit: async () => {} });
+  for (const text of ['link demo-1', 'yes', 'next']) await chat('a', text);
+  assert.match(await chat('a', '110'), /could not read/);
+  assert.match(await chat('a', '110 mg/dL'), /I read Fasting glucose: 110 mg\/dL/);
+});
