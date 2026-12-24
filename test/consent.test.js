@@ -45,3 +45,14 @@ test('an expired token is replaced by signing in again', async () => {
   await chat('a', 'yes');
   assert.match(await chat('a', 'tasks'), /no tasks/);
 });
+
+test('NEXT asks for one field with its unit', async (t) => {
+  const app = fakeEmr();
+  app.locals.history = [];
+  const chat = createChat({ emr: createEmr({ baseUrl: await serve(t, app) }), record: async () => {}, audit: async () => {} });
+  await chat('a', 'link demo-1');
+  await chat('a', 'yes');
+  assert.equal(await chat('a', 'next'), 'Fasting glucose: send a number with its unit (mg/dL).');
+  app.locals.tasks = [];
+  assert.equal(await chat('a', 'next'), 'Nothing is due now.');
+});

@@ -4,6 +4,9 @@ const { createEmr } = require('./emr');
 const { createLinks } = require('./links');
 const { createConsentLog, TEXT: CONSENT } = require('./consent');
 const { createAudit } = require('./audit');
+const { withToken } = require('./session');
+const { dueTask } = require('./schedule');
+const { question } = require('./ask');
 
 const HELP = 'This is a local test chat. It cannot save anything yet. It gives no medical advice.';
 const HOW_TO_LINK = `${HELP} To link, send: link CODE (the code comes from your clinic).`;
@@ -21,20 +24,23 @@ async function join(emr, code) {
 // labels of the assigned fields; signs in again when the token has run out
 async function taskList(emr, links, sender) {
   const link = links.get(sender);
-  let tasks;
-  try {
-    tasks = await emr.tasks(link.token);
-  } catch (err) {
-    if (err.emrStatus !== 401) throw err;
-    link.token = (await emr.login(link.username, link.password)).token;
-    tasks = await emr.tasks(link.token);
-  }
+  const tasks = await withToken(emr, link, emr.tasks);
   // unlinked while the EMR was answering: say nothing about the tasks
   if (links.get(sender) !== link) return HOW_TO_LINK;
   return tasks.length ? `Your tasks: ${tasks.map((t) => t.field.label).join(', ')}.` : 'You have no tasks now.';
 }
 
-function createChat({ emr = createEmr(), links = createLinks(), record = createConsentLog(), audit = createAudit() } = {}) {
+// asks for the first task that is due, one at a time
+async function nextQuestion(emr, links, sender, now) {
+  const link = links.get(sender);
+  const tasks = await withToken(emr, link, emr.tasks);
+  const history = await withToken(emr, link, emr.history);
+  if (links.get(sender) !== link) return HOW_TO_LINK;
+  const task = dueTask(tasks, history, now);
+  return task ? question(task) : 'Nothing is due now.';
+}
+
+function createChat({ emr = createEmr(), links = createLinks(), record = createConsentLog(), audit = createAudit(), now = () => new Date() } = {}) {
   const waiting = new Map(); // sender -> code, until the patient agrees or cancels
 
   async function agree(sender) {
@@ -49,7 +55,7 @@ function createChat({ emr = createEmr(), links = createLinks(), record = createC
       return err.emrStatus === 401 ? BAD_CODE : NO_EMR;
     }
     await audit(sender, 'link.ok');
-    return 'This chat is now linked. Send TASKS to see your tasks, or UNLINK to stop.';
+    return 'This chat is now linked. Send NEXT for what is due, TASKS to see your tasks, or UNLINK to stop.';
   }
 
   return async (sender, text) => {
@@ -66,9 +72,10 @@ function createChat({ emr = createEmr(), links = createLinks(), record = createC
     }
     if (links.get(sender)) {
       if (code) return 'This chat is already linked.';
-      if (word !== 'tasks') return HELP;
+      if (word !== 'tasks' && word !== 'next') return HELP;
       await audit(sender, 'tasks.read');
-      return taskList(emr, links, sender).catch(() => NO_EMR);
+      const reply = word === 'next' ? nextQuestion(emr, links, sender, now()) : taskList(emr, links, sender);
+      return reply.catch(() => NO_EMR);
     }
     if (code) {
       waiting.set(sender, code);

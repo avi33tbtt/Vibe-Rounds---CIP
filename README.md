@@ -18,6 +18,6 @@ npm test
 
 Fake EMR, so no real one is needed: `node tools/fake-emr.js` (port 3200; set `EMR_URL` to use another).
 
-In the test chat: `link CODE`, `yes`, `tasks`, `unlink`.
+In the test chat: `link CODE`, `yes`, `next`, `tasks`, `unlink`.
 
 Test chat (with the server running): `node tools/chat.js`
