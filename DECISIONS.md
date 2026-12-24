@@ -16,3 +16,8 @@ needs a contract change in the EMR. Decide before any real patient uses both.
 The consent wording in `src/consent.js` is test text, not reviewed for any law or service. Agreements and unlinks
 are written to `data/consent.jsonl` with the sender and time. Unlink makes CIP forget the account; the EMR has no
 call to revoke it, so the unused account stays there until a new invite replaces it.
+
+## 2026-12-24: urgent words (proposed, needs clinical review)
+
+The list and message in `src/urgent.js` are a first draft in English only. Other languages, spellings and
+symptoms are missed, and dangerous numbers are not checked here: the chat gets no limits from the EMR.

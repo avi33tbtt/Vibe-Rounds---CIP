@@ -1,6 +1,6 @@
 # Vibe Rounds CIP
 
-**Prototype. Synthetic data only. Not for clinical use.** Early build: linking, consent and confirmed entry. No urgent-words reply yet.
+**Prototype. Synthetic data only. Not for clinical use.** Early build: linking, consent and confirmed entry. Urgent-words reply is an unreviewed draft.
 
 Chat-based entry of patient data into the EMR.
 

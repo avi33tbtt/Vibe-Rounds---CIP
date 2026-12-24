@@ -9,6 +9,7 @@ const { dueTask } = require('./schedule');
 const { question } = require('./ask');
 const { parseValue } = require('./parse');
 const { propose, confirmText, submit } = require('./entry');
+const { isUrgent, URGENT } = require('./urgent');
 
 const HELP = 'This is a local test chat. It saves a value only after you send YES. It gives no medical advice.';
 const HOW_TO_LINK = `${HELP} To link, send: link CODE (the code comes from your clinic).`;
@@ -96,6 +97,11 @@ function createChat({ emr = createEmr(), links = createLinks(), record = createC
   }
 
   return async (sender, text) => {
+    // before anything else, linked or not; a failed log must not hold back the message
+    if (isUrgent(text)) {
+      await audit(sender, 'urgent').catch(() => {});
+      return URGENT;
+    }
     const word = text.toLowerCase();
     const code = /^link\s+(\S{1,100})$/i.exec(text)?.[1];
 
