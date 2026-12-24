@@ -63,5 +63,5 @@ test('an unclear reply asks again', async (t) => {
   const chat = createChat({ emr: createEmr({ baseUrl: await serve(t, app) }), record: async () => {}, audit: async () => {} });
   for (const text of ['link demo-1', 'yes', 'next']) await chat('a', text);
   assert.match(await chat('a', '110'), /could not read/);
-  assert.match(await chat('a', '110 mg/dL'), /I read Fasting glucose: 110 mg\/dL/);
+  assert.match(await chat('a', '110 mg/dL'), /Save Fasting glucose: 110 mg\/dL/);
 });

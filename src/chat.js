@@ -8,10 +8,12 @@ const { withToken } = require('./session');
 const { dueTask } = require('./schedule');
 const { question } = require('./ask');
 const { parseValue } = require('./parse');
+const { propose, confirmText, submit } = require('./entry');
 
-const HELP = 'This is a local test chat. It cannot save anything yet. It gives no medical advice.';
+const HELP = 'This is a local test chat. It saves a value only after you send YES. It gives no medical advice.';
 const HOW_TO_LINK = `${HELP} To link, send: link CODE (the code comes from your clinic).`;
 const BAD_CODE = 'That code is not valid. Ask the clinic for a new one.';
+const NOT_SENT = 'The clinic system did not answer, so I do not know if it was saved. Send YES to try again or NO to stop.';
 const NO_EMR = 'The clinic system did not answer. Try again later; if the code then fails, ask for a new one.';
 
 // spends the code; the account name and password are random and known only to CIP
@@ -47,12 +49,35 @@ function createChat({ emr = createEmr(), links = createLinks(), record = createC
   const waiting = new Map(); // sender -> code, until the patient agrees or cancels
   const asked = new Map(); // sender -> the task whose value is expected
 
+  const proposed = new Map(); // sender -> the value waiting for YES
+
+  async function confirm(sender, word) {
+    const proposal = proposed.get(sender);
+    if (word === 'no') {
+      proposed.delete(sender);
+      return 'Stopped. It was not sent again.';
+    }
+    if (word !== 'yes') return confirmText(proposal);
+    let result;
+    try {
+      result = await submit(emr, links.get(sender), proposal);
+    } catch {
+      return NOT_SENT;
+    }
+    if (proposed.get(sender) === proposal) proposed.delete(sender);
+    const saved = result.status === 'saved' || result.status === 'duplicate';
+    await audit(sender, saved ? 'entry.saved' : 'entry.rejected', { entry: proposal.entry.id });
+    return saved ? `Saved ${proposal.label}: ${proposal.shown}.` : `Not saved. ${result.reason}`;
+  }
+
   function answer(sender, text) {
     const task = asked.get(sender);
     const read = parseValue(task.field, text);
     if (!read) return `I could not read that. ${question(task)}`;
     asked.delete(sender);
-    return `I read ${task.field.label}: ${read.shown}. Saving is not built yet.`;
+    const proposal = propose(task, read, now());
+    proposed.set(sender, proposal);
+    return confirmText(proposal);
   }
 
   async function agree(sender) {
@@ -79,14 +104,19 @@ function createChat({ emr = createEmr(), links = createLinks(), record = createC
       if (!links.get(sender)) return HOW_TO_LINK;
       links.delete(sender);
       asked.delete(sender);
+      proposed.delete(sender);
       await record(sender, 'unlinked');
       await audit(sender, 'unlink');
       return 'Unlinked. This chat can no longer read your record.';
     }
     if (links.get(sender)) {
       if (code) return 'This chat is already linked.';
-      if (word !== 'tasks' && word !== 'next') return asked.has(sender) ? answer(sender, text) : HELP;
+      if (word !== 'tasks' && word !== 'next') {
+        if (proposed.has(sender)) return confirm(sender, word);
+        return asked.has(sender) ? answer(sender, text) : HELP;
+      }
       asked.delete(sender);
+      proposed.delete(sender);
       await audit(sender, 'tasks.read');
       const reply = word === 'next' ? nextQuestion(emr, links, sender, now(), asked) : taskList(emr, links, sender);
       return reply.catch(() => NO_EMR);

@@ -1,6 +1,6 @@
 # Vibe Rounds CIP
 
-**Prototype. Synthetic data only. Not for clinical use.** Early build: linking, consent and task list only.
+**Prototype. Synthetic data only. Not for clinical use.** Early build: linking, consent and confirmed entry. No urgent-words reply yet.
 
 Chat-based entry of patient data into the EMR.
 
@@ -18,6 +18,6 @@ npm test
 
 Fake EMR, so no real one is needed: `node tools/fake-emr.js` (port 3200; set `EMR_URL` to use another).
 
-In the test chat: `link CODE`, `yes`, `next`, `tasks`, `unlink`.
+In the test chat: `link CODE`, `yes`, `next`, a value, `yes`, `tasks`, `unlink`.
 
 Test chat (with the server running): `node tools/chat.js`

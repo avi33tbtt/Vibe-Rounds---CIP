@@ -2,8 +2,9 @@
 const fs = require('node:fs/promises');
 const path = require('node:path');
 
-const VERSION = 'test-1';
-const TEXT = 'Before linking: this chat will read the tasks your clinic gave you, using your patient account. '
+const VERSION = 'test-2';
+const TEXT = 'Before linking: this chat will use your patient account to read '
+  + 'your clinic tasks and past entries, and to save values that you confirm. '
   + 'Linking ends your sign-in on the patient app. You can stop at any time by sending: unlink. '
   + 'Send YES to agree or NO to cancel.';
 
