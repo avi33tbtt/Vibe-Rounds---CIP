@@ -15,3 +15,5 @@ npm ci
 npm start    # health check on http://127.0.0.1:3400/health
 npm test
 ```
+
+Test chat (with the server running): `node tools/chat.js`
