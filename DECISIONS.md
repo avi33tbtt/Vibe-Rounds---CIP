@@ -1,0 +1,12 @@
+# Decisions
+
+## 2026-12-24: how a chat is linked (proposed, owner to confirm)
+
+A patient sends the clinic's one-time invite code; CIP calls the EMR `join` with a random account name and
+password and keeps them in memory only.
+
+**Effect to know:** the EMR keeps one account per patient, and a new invite resets the sign-in. Linking a chat
+therefore ends that patient's PHR sign-in, and joining the PHR again cuts off the chat.
+
+**Alternative:** add a separate link credential for CIP to the EMR patient API, so both can work at once. This
+needs a contract change in the EMR. Decide before any real patient uses both.
