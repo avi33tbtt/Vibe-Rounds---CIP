@@ -16,4 +16,6 @@ npm start    # health check on http://127.0.0.1:3400/health
 npm test
 ```
 
+Fake EMR, so no real one is needed: `node tools/fake-emr.js` (port 3200; set `EMR_URL` to use another).
+
 Test chat (with the server running): `node tools/chat.js`
